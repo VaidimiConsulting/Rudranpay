@@ -39,12 +39,27 @@ const RequestHistory = require('./models/RequestHistory');
 const ContactMessage = require('./models/ContactMessage');
 const PaymentSetting = require('./models/PaymentSetting');
 
+const dbState = {
+  connected: false,
+  error: null,
+};
+
 // Health check endpoints
 app.get('/', (req, res) => {
-  res.json({ status: 'ok', service: 'RudranPay API Server' });
+  res.json({
+    status: 'ok',
+    service: 'RudranPay API Server',
+    dbConnected: dbState.connected,
+    ...(dbState.error ? { dbError: dbState.error } : {}),
+  });
 });
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'RudranPay API Server' });
+  res.json({
+    status: 'ok',
+    service: 'RudranPay API Server',
+    dbConnected: dbState.connected,
+    ...(dbState.error ? { dbError: dbState.error } : {}),
+  });
 });
 
 // Payment settings public controller
@@ -169,8 +184,8 @@ const seedInitialData = async () => {
   }
 };
 
-// Initialize Database and Start Server
-const init = async () => {
+// Initialize Database (non-blocking so HTTP server never stays 503 if DB needs retry)
+const initDb = async () => {
   try {
     // 1. Optionally create database in local/self-hosted environments (skip on managed Hostinger DBs without CREATE privilege)
     if (process.env.AUTO_CREATE_DB === 'true') {
@@ -203,13 +218,18 @@ const init = async () => {
     // 4. Seed initial data
     await seedInitialData();
 
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-    });
+    dbState.connected = true;
+    dbState.error = null;
   } catch (error) {
-    console.error('Unable to start the server:', error);
-    process.exit(1);
+    dbState.connected = false;
+    dbState.error = error.message || 'Database connection failed';
+    console.error('Database connection error:', error);
+    // Retry every 15 seconds so temporary DB hiccups recover without crashing the Hostinger container
+    setTimeout(initDb, 15000);
   }
 };
 
-init();
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+  initDb();
+});
