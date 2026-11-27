@@ -233,3 +233,7 @@ app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   initDb();
 });
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled Promise Rejection:', reason);
+});

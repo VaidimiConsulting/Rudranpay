@@ -20,7 +20,7 @@ exports.seedServices = async (req, res) => {
       res.json({ message: 'Services already exist' });
     }
   } catch (error) {
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -29,7 +29,7 @@ exports.getServices = async (req, res) => {
     const services = await Service.findAll();
     res.json(services);
   } catch (error) {
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -39,7 +39,7 @@ exports.getServiceById = async (req, res) => {
     if (!service) return res.status(404).json({ message: 'Service not found' });
     res.json(service);
   } catch (error) {
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -63,7 +63,7 @@ exports.requestService = async (req, res) => {
     res.json({ success: true, request: newRequest });
   } catch (error) {
     console.error(error);
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -77,6 +77,6 @@ exports.getMyHistory = async (req, res) => {
     res.json(history);
   } catch (error) {
     console.error(error);
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 };

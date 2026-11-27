@@ -13,6 +13,9 @@ const sequelize = new Sequelize(
     port: Number(process.env.DB_PORT) || 3306,
     dialect: 'mysql',
     logging: false, // Set to true if you want to see SQL queries in console
+    dialectOptions: {
+      connectTimeout: 10000,
+    },
     pool: {
       max: 10,
       min: 0,
