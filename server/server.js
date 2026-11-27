@@ -7,7 +7,7 @@ const bcrypt = require('bcrypt');
 const fs = require('fs');
 const path = require('path');
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const app = express();
 
@@ -175,8 +175,10 @@ const init = async () => {
     // 1. Optionally create database in local/self-hosted environments (skip on managed Hostinger DBs without CREATE privilege)
     if (process.env.AUTO_CREATE_DB === 'true') {
       try {
+        const rawHost = (process.env.DB_HOST || '127.0.0.1').trim();
+        const dbHost = rawHost === 'localhost' ? '127.0.0.1' : rawHost;
         const connection = await mysql.createConnection({
-          host: process.env.DB_HOST || 'localhost',
+          host: dbHost,
           user: process.env.DB_USER || 'root',
           port: Number(process.env.DB_PORT) || 3306,
           password: process.env.DB_PASSWORD || '',
