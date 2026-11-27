@@ -37,11 +37,11 @@ export default function Footer() {
           <div>
             <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">Recharge & Bills</h4>
             <ul className="space-y-2.5 text-sm font-medium">
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">Mobile Recharge</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">FASTag Recharge</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">Utility Bills</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">Insurance Premium</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">Loan EMI Payment</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">Mobile Recharge</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">FASTag Recharge</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">Utility Bills</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">Insurance Premium</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">Loan EMI Payment</a></li>
             </ul>
           </div>
 
@@ -49,10 +49,10 @@ export default function Footer() {
           <div>
             <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">Banking & Money</h4>
             <ul className="space-y-2.5 text-sm font-medium">
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">Money Transfer (DMT)</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">Aadhaar Banking (AEPS)</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">Micro-ATM & Kiosks</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }} className="hover:text-slate-950 transition-colors">Digital Gold</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">Money Transfer (DMT)</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">Aadhaar Banking (AEPS)</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">Micro-ATM & Kiosks</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }} className="hover:text-slate-950 transition-colors">Digital Gold</a></li>
             </ul>
           </div>
 

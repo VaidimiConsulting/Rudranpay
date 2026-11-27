@@ -32,28 +32,63 @@ export default function AdminLayout({ children }) {
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    const userStr = localStorage.getItem('user');
+    let active = true;
+    const verifyAdminSession = async () => {
+      const token = localStorage.getItem('token');
+      const userStr = localStorage.getItem('user');
 
-    if (!token || !userStr) {
-      setIsAuthorized(false);
-      setCheckingAuth(false);
-      return;
-    }
-
-    try {
-      const parsedUser = JSON.parse(userStr);
-      setCurrentUser(parsedUser);
-      if (parsedUser.role === 'admin') {
-        setIsAuthorized(true);
-      } else {
-        setIsAuthorized(false);
+      if (!token || !userStr) {
+        if (active) {
+          setIsAuthorized(false);
+          setCheckingAuth(false);
+        }
+        return;
       }
-    } catch (e) {
-      setIsAuthorized(false);
-    } finally {
-      setCheckingAuth(false);
-    }
+
+      try {
+        const parsedUser = JSON.parse(userStr);
+        if (parsedUser.role !== 'admin') {
+          if (active) {
+            setIsAuthorized(false);
+            setCheckingAuth(false);
+          }
+          return;
+        }
+
+        // Verify live JWT token against backend admin profile endpoint
+        const res = await fetch(`${API_BASE_URL}/admin/profile`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (!res.ok) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          if (active) {
+            setCurrentUser(null);
+            setIsAuthorized(false);
+          }
+          return;
+        }
+
+        const adminProfile = await res.json();
+        localStorage.setItem('user', JSON.stringify(adminProfile));
+        if (active) {
+          setCurrentUser(adminProfile);
+          setIsAuthorized(adminProfile.role === 'admin');
+        }
+      } catch {
+        if (active) {
+          setIsAuthorized(false);
+        }
+      } finally {
+        if (active) {
+          setCheckingAuth(false);
+        }
+      }
+    };
+
+    verifyAdminSession();
+    return () => { active = false; };
   }, [location.pathname]);
 
   const handleLogout = () => {

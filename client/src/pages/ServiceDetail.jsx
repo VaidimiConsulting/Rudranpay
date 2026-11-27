@@ -1,29 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronRight, ArrowLeft, ShieldCheck, DollarSign, Smartphone, Lock } from 'lucide-react';
+import { useParams, useLocation, Link } from 'react-router-dom';
+import { ArrowLeft, ShieldCheck, Lock } from 'lucide-react';
 import { getServiceById } from '../api/services';
-import { addHistoryRequest } from '../api/history';
 import DynamicIcon from '../components/DynamicIcon';
 
 export default function ServiceDetail() {
   const { id } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
 
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
   const [formValues, setFormValues] = useState({});
-  const [step, setStep] = useState(1); // Step 1: Form Fill, Step 2: Payment Mode Choice
-  const [submitting, setSubmitting] = useState(false);
+  const [step, setStep] = useState(1); // Step 1: Form Fill, Step 2: App Download Prompt
 
   useEffect(() => {
     getServiceById(id).then((data) => {
       if (data) {
         setService(data);
-        // Prefill form if values came from QuickPayWidget
         const prefilled = location.state?.prefilledValues || {};
         const initialForm = {};
-        data.fields.forEach(f => {
+        (data.fields || []).forEach((f) => {
           initialForm[f.name] = prefilled[f.name] || '';
         });
         setFormValues(initialForm);
@@ -41,39 +37,7 @@ export default function ServiceDetail() {
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    setStep(2); // Go to Payment Mode select screen
-  };
-
-  const handlePaymentChoice = async (mode) => {
-    setSubmitting(true);
-    
-    // Simulate ref ID generation
-    const mockRefId = 'RP-' + Math.floor(10000 + Math.random() * 90000);
-    const amountVal = parseFloat(formValues.amount) || 1.00;
-
-    // TODO: REPLACE WITH REAL API CALL TO BACKEND
-    // 1. Send request details to backend: POST /api/services/request
-    //    body: { serviceId: service.id, formData: formValues, amount: amountVal, paymentMode: mode }
-    // 2. If mode === 'Online', call Cashfree checkout session API /api/payments/create-order
-    // 3. Initiate Cashfree checkout SDK web checkout redirect
-
-    // Save request locally to session history so History page updates instantly
-    try {
-      await addHistoryRequest({
-        refId: mockRefId,
-        serviceId: service.id,
-        serviceTitle: service.title,
-        icon: service.icon,
-        amount: amountVal,
-        mode: mode === 'Online' ? 'Online' : 'Assisted'
-      });
-    } catch (e) {
-      console.error(e);
-    }
-
-    setSubmitting(false);
-    // Navigate to payment status
-    navigate(`/payment-status?refId=${mockRefId}&mode=${mode}&service=${encodeURIComponent(service.title)}`);
+    setStep(2);
   };
 
   if (loading) {
@@ -133,7 +97,7 @@ export default function ServiceDetail() {
                 </h3>
 
                 <div className="grid grid-cols-1 gap-5">
-                  {service.fields.map((field) => (
+                  {(service.fields || []).map((field) => (
                     <div key={field.name} className="space-y-1">
                       <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         {field.label} {field.required && <span className="text-red-500">*</span>}
@@ -219,7 +183,7 @@ export default function ServiceDetail() {
 
                 <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 mt-8">
                   <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <button onClick={() => alert("Downloading iOS App...")} className="bg-slate-950 hover:bg-slate-800 text-white font-medium py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-3 w-full sm:w-auto">
+                    <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-download-modal'))} className="bg-slate-950 hover:bg-slate-800 text-white font-medium py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-3 w-full sm:w-auto cursor-pointer">
                       <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
                       </svg>
@@ -229,7 +193,7 @@ export default function ServiceDetail() {
                       </div>
                     </button>
                     
-                    <button onClick={() => alert("Downloading Android App...")} className="bg-slate-950 hover:bg-slate-800 text-white font-medium py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-3 w-full sm:w-auto">
+                    <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-download-modal'))} className="bg-slate-950 hover:bg-slate-800 text-white font-medium py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-3 w-full sm:w-auto cursor-pointer">
                       <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M3 20.5V3.5C3 2.91 3.34 2.39 3.84 2.15L13.69 12L3.84 21.85C3.34 21.61 3 21.09 3 20.5M14.77 13.08L16.08 14.39L4.85 20.84L14.77 13.08M14.77 10.92L4.85 3.16L16.08 9.61L14.77 10.92M17.15 10.23L20.31 12L17.15 13.77L15.35 12L17.15 10.23Z"/>
                       </svg>

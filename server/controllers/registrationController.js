@@ -9,18 +9,22 @@ exports.createRegistration = async (req, res) => {
       feeAmount, paymentMode, transactionId
     } = req.body;
 
+    if (!role || !name || !fatherHusbandName || !contactNumber || !email || !education) {
+      return res.status(400).json({ message: 'Please fill all required registration fields.' });
+    }
+
     let photoPath = null;
     let paymentProofPath = null;
 
     if (req.files) {
       if (req.files.photo && req.files.photo[0]) {
-        photoPath = req.files.photo[0].path.replace(/\\/g, '/');
+        photoPath = `uploads/${req.files.photo[0].filename}`;
       }
       if (req.files.paymentProof && req.files.paymentProof[0]) {
-        paymentProofPath = req.files.paymentProof[0].path.replace(/\\/g, '/');
+        paymentProofPath = `uploads/${req.files.paymentProof[0].filename}`;
       }
     } else if (req.file) {
-      photoPath = req.file.path.replace(/\\/g, '/');
+      photoPath = `uploads/${req.file.filename}`;
     }
 
     // Determine default fee amount if not provided
@@ -77,7 +81,13 @@ exports.updatePaymentStatus = async (req, res) => {
       return res.status(404).json({ message: 'Registration not found' });
     }
 
-    if (paymentStatus) registration.paymentStatus = paymentStatus;
+    if (paymentStatus) {
+      const allowedStatuses = ['Pending', 'Completed', 'Rejected'];
+      if (!allowedStatuses.includes(paymentStatus)) {
+        return res.status(400).json({ message: 'Invalid payment status' });
+      }
+      registration.paymentStatus = paymentStatus;
+    }
     if (transactionId) registration.transactionId = transactionId;
     if (adminNotes !== undefined) registration.adminNotes = adminNotes;
 

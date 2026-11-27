@@ -14,7 +14,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { getAdminPaymentSettings, updateAdminPaymentSettings } from '../../api/admin';
-import { API_BASE_URL } from '../../config/api';
+import { resolveAssetUrl } from '../../config/api';
 
 export default function AdminPaymentSettings() {
   const [loading, setLoading] = useState(true);
@@ -67,14 +67,7 @@ export default function AdminPaymentSettings() {
           instructions: data.instructions || 'Scan the PhonePe QR code, complete your payment, and enter the 12-digit UTR / UPI Reference ID below.'
         });
 
-        if (data.qrCodeImage) {
-          const formattedUrl = data.qrCodeImage.startsWith('http')
-            ? data.qrCodeImage
-            : `${API_BASE_URL.replace('/api', '')}/${data.qrCodeImage.replace(/^\/+/, '')}`;
-          setQrPreviewUrl(formattedUrl);
-        } else {
-          setQrPreviewUrl('/payment-qr.png');
-        }
+        setQrPreviewUrl(resolveAssetUrl(data.qrCodeImage) || '/payment-qr.png');
       }
     } catch (err) {
       console.error('Error loading payment settings:', err);
@@ -119,10 +112,7 @@ export default function AdminPaymentSettings() {
       setMessage({ type: 'success', text: 'Payment settings and role pricing updated successfully!' });
       
       if (result.settings && result.settings.qrCodeImage) {
-        const formattedUrl = result.settings.qrCodeImage.startsWith('http')
-          ? result.settings.qrCodeImage
-          : `${API_BASE_URL.replace('/api', '')}/${result.settings.qrCodeImage.replace(/^\/+/, '')}`;
-        setQrPreviewUrl(formattedUrl);
+        setQrPreviewUrl(resolveAssetUrl(result.settings.qrCodeImage) || '/payment-qr.png');
       }
     } catch (err) {
       console.error('Error saving payment settings:', err);

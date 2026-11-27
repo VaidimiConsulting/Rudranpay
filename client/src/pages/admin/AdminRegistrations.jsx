@@ -29,7 +29,7 @@ import {
   updateAdminRegistrationStatus,
   deleteAdminRegistration
 } from '../../api/admin';
-import { API_BASE_URL } from '../../config/api';
+import { resolveAssetUrl } from '../../config/api';
 
 export default function AdminRegistrations() {
   const [registrations, setRegistrations] = useState([]);
@@ -38,6 +38,7 @@ export default function AdminRegistrations() {
   const [selectedRole, setSelectedRole] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedApplicant, setSelectedApplicant] = useState(null);
+  const [adminNotesInput, setAdminNotesInput] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
   const [message, setMessage] = useState(null);
 
@@ -65,20 +66,21 @@ export default function AdminRegistrations() {
     return () => clearTimeout(delayDebounce);
   }, [search, selectedRole, selectedStatus]);
 
-  const handleStatusChange = async (id, newStatus) => {
+  const handleStatusChange = async (id, newStatus, extraPayload = {}) => {
     try {
       setUpdatingId(id);
-      await updateAdminRegistrationStatus(id, { paymentStatus: newStatus });
+      const res = await updateAdminRegistrationStatus(id, { paymentStatus: newStatus, ...extraPayload });
+      const updatedReg = res.registration || { paymentStatus: newStatus, ...extraPayload };
       setRegistrations((prev) =>
-        prev.map((reg) => (reg.id === id ? { ...reg, paymentStatus: newStatus } : reg))
+        prev.map((reg) => (reg.id === id ? { ...reg, ...updatedReg } : reg))
       );
       if (selectedApplicant && selectedApplicant.id === id) {
-        setSelectedApplicant((prev) => ({ ...prev, paymentStatus: newStatus }));
+        setSelectedApplicant((prev) => ({ ...prev, ...updatedReg }));
       }
-      setMessage({ type: 'success', text: `Status successfully updated to ${newStatus}` });
+      setMessage({ type: 'success', text: `Registration #${id} updated successfully` });
       setTimeout(() => setMessage(null), 3000);
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to update payment status' });
+      setMessage({ type: 'error', text: 'Failed to update registration' });
     } finally {
       setUpdatingId(null);
     }
@@ -100,14 +102,7 @@ export default function AdminRegistrations() {
   };
 
   // Get photo/proof full URL
-  const getAssetUrl = (assetPath) => {
-    if (!assetPath || assetPath === '0' || assetPath === 'null' || assetPath === 'undefined' || typeof assetPath !== 'string') return null;
-    if (assetPath.trim() === '') return null;
-    if (assetPath.startsWith('http')) return assetPath;
-    const cleanPath = assetPath.replace(/\\/g, '/').replace(/^\/+/, '');
-    const baseUrl = API_BASE_URL.replace('/api', '');
-    return `${baseUrl}/${cleanPath}`;
-  };
+  const getAssetUrl = resolveAssetUrl;
 
   // Helper for role fee default if missing in DB
   const getFeeForRole = (role, storedFee) => {
@@ -330,7 +325,10 @@ export default function AdminRegistrations() {
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
-                            onClick={() => setSelectedApplicant(reg)}
+                            onClick={() => {
+                              setSelectedApplicant(reg);
+                              setAdminNotesInput(reg.adminNotes || '');
+                            }}
                             className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                             title="View Full Profile & Proof"
                           >
@@ -518,25 +516,46 @@ export default function AdminRegistrations() {
                   </p>
                 </div>
               )}
+              {/* Admin Remarks / Notes */}
+              <div className="pt-3 border-t border-slate-200 space-y-2">
+                <label className="text-[10px] uppercase font-bold text-slate-500 block">Admin Remarks / Verification Notes</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={adminNotesInput}
+                    onChange={(e) => setAdminNotesInput(e.target.value)}
+                    placeholder="Add internal verification note or rejection reason..."
+                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={updatingId === selectedApplicant.id}
+                    onClick={() => handleStatusChange(selectedApplicant.id, selectedApplicant.paymentStatus, { adminNotes: adminNotesInput })}
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-colors"
+                  >
+                    Save Note
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Modal Actions */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => handleStatusChange(selectedApplicant.id, 'Completed')}
+                  onClick={() => handleStatusChange(selectedApplicant.id, 'Completed', { adminNotes: adminNotesInput })}
                   className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors shadow-sm"
                 >
                   Approve Application (Mark Paid)
                 </button>
                 <button
-                  onClick={() => handleStatusChange(selectedApplicant.id, 'Pending')}
+                  onClick={() => handleStatusChange(selectedApplicant.id, 'Pending', { adminNotes: adminNotesInput })}
                   className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs transition-colors shadow-sm"
                 >
                   Mark Pending
                 </button>
                 <button
-                  onClick={() => handleStatusChange(selectedApplicant.id, 'Rejected')}
+                  onClick={() => handleStatusChange(selectedApplicant.id, 'Rejected', { adminNotes: adminNotesInput })}
                   className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition-colors shadow-sm"
                 >
                   Reject

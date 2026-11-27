@@ -11,7 +11,7 @@ import {
   Upload,
   Printer
 } from 'lucide-react';
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL, resolveAssetUrl } from '../config/api';
 import defaultQrImage from '../assets/payment-qr.png';
 
 export default function Register() {
@@ -59,12 +59,7 @@ export default function Register() {
         if (res.ok) {
           const data = await res.json();
           if (data) {
-            let qrUrl = defaultQrImage;
-            if (data.qrCodeImage) {
-              qrUrl = data.qrCodeImage.startsWith('http')
-                ? data.qrCodeImage
-                : `${API_BASE_URL.replace('/api', '')}/${data.qrCodeImage.replace(/^\/+/, '')}`;
-            }
+            const qrUrl = resolveAssetUrl(data.qrCodeImage) || defaultQrImage;
             setPaymentSettings({
               payeeName: data.payeeName || 'RUDRANARAYAN RUDRAN',
               upiId: data.upiId || 'rudranarayan@upi',

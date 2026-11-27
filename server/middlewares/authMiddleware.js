@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('../config/jwt');
 
 const authMiddleware = (req, res, next) => {
   const token = req.header('Authorization');
@@ -8,8 +9,7 @@ const authMiddleware = (req, res, next) => {
   }
 
   try {
-    const secret = process.env.JWT_SECRET || 'rudran_jwt_secret_key_2026';
-    const decoded = jwt.verify(token.replace('Bearer ', ''), secret);
+    const decoded = jwt.verify(token.replace(/^Bearer\s+/i, ''), getJwtSecret());
     req.user = decoded.user;
     next();
   } catch (err) {

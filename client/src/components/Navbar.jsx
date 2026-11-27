@@ -76,7 +76,7 @@ export default function Navbar() {
     if (url && url.trim() !== '' && url !== '#') {
       window.open(url, '_blank');
     } else {
-      alert("📥 RudranPay Mobile Application downloading started (APK format for testing)...");
+      alert(`${type} download link will be available soon. Please contact support for the latest installer.`);
     }
   };
 

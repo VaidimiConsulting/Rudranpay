@@ -75,7 +75,7 @@ exports.updatePaymentSettings = async (req, res) => {
     if (instructions !== undefined) settings.instructions = instructions;
 
     if (req.file) {
-      settings.qrCodeImage = req.file.path.replace(/\\/g, '/');
+      settings.qrCodeImage = `uploads/${req.file.filename}`;
     }
 
     await settings.save();

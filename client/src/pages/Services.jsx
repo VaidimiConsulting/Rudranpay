@@ -132,7 +132,7 @@ export default function Services() {
             {filteredServices.map((service) => (
               <div
                 key={service.id}
-                onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }}
+                onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }}
                 className="cursor-pointer bg-white hover:bg-slate-50/50 border border-slate-100 hover:border-amber-500/20 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between h-56 relative overflow-hidden group"
               >
                 {/* Tag Badge */}

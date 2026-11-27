@@ -1,12 +1,21 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { getJwtSecret } = require('../config/jwt');
 
 exports.register = async (req, res) => {
   const { name, email, password, phone } = req.body;
 
   try {
-    let user = await User.findOne({ where: { email } });
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: 'Name, email, and password are required' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    let user = await User.findOne({ where: { email: normalizedEmail } });
     if (user) {
       return res.status(400).json({ message: 'User already exists' });
     }
@@ -15,9 +24,9 @@ exports.register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     user = await User.create({
-      name,
-      email,
-      phone: phone || '',
+      name: String(name).trim(),
+      email: normalizedEmail,
+      phone: phone ? String(phone).trim() : '',
       password: hashedPassword,
       role: 'user',
       walletBalance: 0,
@@ -25,7 +34,7 @@ exports.register = async (req, res) => {
     });
 
     const payload = { user: { id: user.id, role: user.role } };
-    const token = jwt.sign(payload, process.env.JWT_SECRET || 'rudran_jwt_secret_key_2026', { expiresIn: '7d' });
+    const token = jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
 
     res.json({
       token,
@@ -41,7 +50,7 @@ exports.register = async (req, res) => {
     });
   } catch (error) {
     console.error(error.message);
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -49,7 +58,12 @@ exports.login = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    let user = await User.findOne({ where: { email } });
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    let user = await User.findOne({ where: { email: normalizedEmail } });
     if (!user) {
       return res.status(400).json({ message: 'Invalid Credentials' });
     }
@@ -64,7 +78,7 @@ exports.login = async (req, res) => {
     }
 
     const payload = { user: { id: user.id, role: user.role } };
-    const token = jwt.sign(payload, process.env.JWT_SECRET || 'rudran_jwt_secret_key_2026', { expiresIn: '7d' });
+    const token = jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
 
     res.json({
       token,

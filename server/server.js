@@ -4,22 +4,32 @@ const dotenv = require('dotenv');
 const sequelize = require('./config/database');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
+const fs = require('fs');
 const path = require('path');
 
 dotenv.config();
 
 const app = express();
 
-// CORS configuration - Support Hostinger, Render, Localhost, and custom domains
+// CORS configuration - Supports CORS_ORIGIN allowlist or open fallback for Hostinger/Render/Localhost
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(cors({
   origin: function (origin, callback) {
-    callback(null, true);
+    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
 }));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // Load Models
 const User = require('./models/User');
@@ -28,6 +38,14 @@ const Registration = require('./models/Registration');
 const RequestHistory = require('./models/RequestHistory');
 const ContactMessage = require('./models/ContactMessage');
 const PaymentSetting = require('./models/PaymentSetting');
+
+// Health check endpoints
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'RudranPay API Server' });
+});
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', service: 'RudranPay API Server' });
+});
 
 // Payment settings public controller
 const paymentSettingController = require('./controllers/paymentSettingController');
@@ -40,8 +58,21 @@ app.use('/api/registrations', require('./routes/registrationRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/user', require('./routes/userRoutes'));
 
-// Serve uploads folder
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Ensure uploads folder exists & serve it
+const uploadsPath = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadsPath)) {
+  fs.mkdirSync(uploadsPath, { recursive: true });
+}
+app.use('/uploads', express.static(uploadsPath));
+
+// Global error handler (including Multer upload validation errors)
+app.use((err, req, res, next) => {
+  if (err) {
+    const status = err.name === 'MulterError' || err.message?.includes('Only image files') ? 400 : 500;
+    return res.status(status).json({ message: err.message || 'Internal server error' });
+  }
+  next();
+});
 
 const PORT = process.env.PORT || 5000;
 
@@ -141,24 +172,30 @@ const seedInitialData = async () => {
 // Initialize Database and Start Server
 const init = async () => {
   try {
-    // 1. Create database if it doesn't exist
-    const connection = await mysql.createConnection({
-      host: process.env.DB_HOST || 'localhost',
-      user: process.env.DB_USER || 'root',
-      port: process.env.DB_PORT || 3306,
-      password: process.env.DB_PASSWORD || '',
-    });
-    
-    await connection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'rudran_db'}\`;`);
-    await connection.end();
-    console.log('Database checked/created successfully.');
+    // 1. Optionally create database in local/self-hosted environments (skip on managed Hostinger DBs without CREATE privilege)
+    if (process.env.AUTO_CREATE_DB === 'true') {
+      try {
+        const connection = await mysql.createConnection({
+          host: process.env.DB_HOST || 'localhost',
+          user: process.env.DB_USER || 'root',
+          port: Number(process.env.DB_PORT) || 3306,
+          password: process.env.DB_PASSWORD || '',
+        });
+        await connection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'rudran_db'}\`;`);
+        await connection.end();
+        console.log('Database checked/created successfully.');
+      } catch (createErr) {
+        console.warn('⚠️ Skipping CREATE DATABASE (using pre-created database):', createErr.message);
+      }
+    }
 
     // 2. Connect Sequelize
     await sequelize.authenticate();
     console.log('MySQL connected via Sequelize.');
 
-    // 3. Sync Models
-    await sequelize.sync({ alter: true });
+    // 3. Sync Models safely (avoid alter:true in production to prevent duplicate index overflow)
+    const syncOptions = process.env.DB_SYNC_ALTER === 'true' ? { alter: true } : {};
+    await sequelize.sync(syncOptions);
     console.log('Database models synced.');
 
     // 4. Seed initial data
@@ -169,6 +206,7 @@ const init = async () => {
     });
   } catch (error) {
     console.error('Unable to start the server:', error);
+    process.exit(1);
   }
 };
 

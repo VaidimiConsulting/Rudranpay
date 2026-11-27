@@ -87,14 +87,30 @@ export const getPublicPaymentSettings = async () => {
   return res.json();
 };
 
+const parseJsonOrError = async (res, fallbackMsg) => {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || fallbackMsg);
+  }
+  return data;
+};
+
 // 4. Users Management
 export const getAdminUsers = async (params = {}) => {
   const query = new URLSearchParams(params).toString();
   const res = await fetch(`${API_URL}/admin/users?${query}`, {
     headers: getHeaders()
   });
-  if (!res.ok) throw new Error('Failed to fetch users');
-  return res.json();
+  return parseJsonOrError(res, 'Failed to fetch users');
+};
+
+export const createAdminUser = async (userData) => {
+  const res = await fetch(`${API_URL}/admin/users`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(userData)
+  });
+  return parseJsonOrError(res, 'Failed to create user');
 };
 
 export const updateAdminUserRole = async (id, role) => {
@@ -103,8 +119,7 @@ export const updateAdminUserRole = async (id, role) => {
     headers: getHeaders(),
     body: JSON.stringify({ role })
   });
-  if (!res.ok) throw new Error('Failed to update user role');
-  return res.json();
+  return parseJsonOrError(res, 'Failed to update user role');
 };
 
 export const updateAdminUserStatus = async (id, status) => {
@@ -113,8 +128,7 @@ export const updateAdminUserStatus = async (id, status) => {
     headers: getHeaders(),
     body: JSON.stringify({ status })
   });
-  if (!res.ok) throw new Error('Failed to update user status');
-  return res.json();
+  return parseJsonOrError(res, 'Failed to update user status');
 };
 
 export const updateAdminUserWallet = async (id, amount, action = 'credit') => {
@@ -123,8 +137,15 @@ export const updateAdminUserWallet = async (id, amount, action = 'credit') => {
     headers: getHeaders(),
     body: JSON.stringify({ amount, action })
   });
-  if (!res.ok) throw new Error('Failed to update wallet');
-  return res.json();
+  return parseJsonOrError(res, 'Failed to update wallet');
+};
+
+export const deleteAdminUser = async (id) => {
+  const res = await fetch(`${API_URL}/admin/users/${id}`, {
+    method: 'DELETE',
+    headers: getHeaders()
+  });
+  return parseJsonOrError(res, 'Failed to delete user');
 };
 
 // 5. Service Requests / Transactions
@@ -133,8 +154,7 @@ export const getAdminRequests = async (params = {}) => {
   const res = await fetch(`${API_URL}/admin/requests?${query}`, {
     headers: getHeaders()
   });
-  if (!res.ok) throw new Error('Failed to fetch service requests');
-  return res.json();
+  return parseJsonOrError(res, 'Failed to fetch service requests');
 };
 
 export const updateAdminRequestStatus = async (id, status) => {
@@ -143,8 +163,15 @@ export const updateAdminRequestStatus = async (id, status) => {
     headers: getHeaders(),
     body: JSON.stringify({ status })
   });
-  if (!res.ok) throw new Error('Failed to update request status');
-  return res.json();
+  return parseJsonOrError(res, 'Failed to update request status');
+};
+
+export const deleteAdminRequest = async (id) => {
+  const res = await fetch(`${API_URL}/admin/requests/${id}`, {
+    method: 'DELETE',
+    headers: getHeaders()
+  });
+  return parseJsonOrError(res, 'Failed to delete request');
 };
 
 // 6. Services Catalog
@@ -193,8 +220,15 @@ export const updateAdminInquiryStatus = async (id, status, adminReply) => {
     headers: getHeaders(),
     body: JSON.stringify({ status, adminReply })
   });
-  if (!res.ok) throw new Error('Failed to update inquiry status');
-  return res.json();
+  return parseJsonOrError(res, 'Failed to update inquiry status');
+};
+
+export const deleteAdminInquiry = async (id) => {
+  const res = await fetch(`${API_URL}/admin/inquiries/${id}`, {
+    method: 'DELETE',
+    headers: getHeaders()
+  });
+  return parseJsonOrError(res, 'Failed to delete inquiry');
 };
 
 // 8. Admin Profile & Security Settings

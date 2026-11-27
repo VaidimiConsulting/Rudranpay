@@ -11,9 +11,10 @@ import {
   User,
   Send,
   X,
-  MessageCircle
+  MessageCircle,
+  Trash2
 } from 'lucide-react';
-import { getAdminInquiries, updateAdminInquiryStatus } from '../../api/admin';
+import { getAdminInquiries, updateAdminInquiryStatus, deleteAdminInquiry } from '../../api/admin';
 
 export default function AdminInquiries() {
   const [inquiries, setInquiries] = useState([]);
@@ -66,9 +67,21 @@ export default function AdminInquiries() {
       setMessage({ type: 'success', text: 'Inquiry response updated successfully!' });
       setTimeout(() => setMessage(null), 3000);
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to update response' });
+      setMessage({ type: 'error', text: err.message || 'Failed to update response' });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDeleteInquiry = async (id) => {
+    if (!window.confirm('Delete this inquiry permanently?')) return;
+    try {
+      await deleteAdminInquiry(id);
+      setInquiries((prev) => prev.filter((i) => i.id !== id));
+      setMessage({ type: 'success', text: 'Inquiry deleted successfully!' });
+      setTimeout(() => setMessage(null), 3000);
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message || 'Failed to delete inquiry' });
     }
   };
 
@@ -110,8 +123,9 @@ export default function AdminInquiries() {
             className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 w-full md:w-auto cursor-pointer"
           >
             <option value="All">All Types</option>
-            <option value="General">General Inquiry</option>
-            <option value="Support">Support Ticket</option>
+            <option value="Contact">Contact</option>
+            <option value="Grievance">Grievance</option>
+            <option value="General">General</option>
           </select>
         </div>
 
@@ -124,8 +138,8 @@ export default function AdminInquiries() {
           >
             <option value="All">All Statuses</option>
             <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
             <option value="Resolved">Resolved</option>
-            <option value="Closed">Closed</option>
           </select>
         </div>
       </div>
@@ -199,13 +213,20 @@ export default function AdminInquiries() {
                 )}
               </div>
 
-              <div className="flex-shrink-0 self-end md:self-center">
+              <div className="flex-shrink-0 self-end md:self-center flex items-center gap-2">
                 <button
                   onClick={() => handleOpenReplyModal(inq)}
                   className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold border border-slate-200 flex items-center gap-2 transition-all shadow-sm"
                 >
                   <MessageCircle className="w-4 h-4 text-amber-500" />
                   <span>{inq.adminReply ? 'Update Reply' : 'Reply / Resolve'}</span>
+                </button>
+                <button
+                  onClick={() => handleDeleteInquiry(inq.id)}
+                  className="p-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl border border-rose-200 transition-colors"
+                  title="Delete Inquiry"
+                >
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -251,8 +272,8 @@ export default function AdminInquiries() {
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
                 >
                   <option value="Pending">Pending</option>
+                  <option value="In Progress">In Progress</option>
                   <option value="Resolved">Resolved</option>
-                  <option value="Closed">Closed</option>
                 </select>
               </div>
 

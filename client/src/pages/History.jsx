@@ -22,7 +22,7 @@ export default function History() {
     if (activeTab === 'All') {
       setFilteredRequests(requests);
     } else {
-      setFilteredRequests(requests.filter(r => r.status.toLowerCase() === activeTab.toLowerCase()));
+      setFilteredRequests(requests.filter(r => (r.status || 'Pending').toLowerCase() === activeTab.toLowerCase()));
     }
   }, [activeTab, requests]);
 
@@ -81,20 +81,31 @@ export default function History() {
         ) : (
           <div className="bg-white border border-slate-100 rounded-3xl overflow-hidden shadow-sm">
             <div className="divide-y divide-slate-100">
-              {filteredRequests.map((request) => (
-                <div key={request.refId} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors">
+              {filteredRequests.map((request) => {
+                const title = request.service?.title || request.serviceTitle || 'Digital Service Request';
+                const iconName = request.service?.icon || request.icon || 'FileText';
+                const formattedDate = request.createdAt
+                  ? new Date(request.createdAt).toLocaleDateString('en-IN')
+                  : (request.date || '');
+
+                return (
+                <div key={request.id || request.refId} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors">
                   
                   {/* Service info */}
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
-                      <DynamicIcon name={request.icon} className="h-5 w-5" />
+                      <DynamicIcon name={iconName} className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">{request.serviceTitle}</h3>
+                      <h3 className="text-sm font-bold text-slate-900">{title}</h3>
                       <div className="flex items-center gap-2 mt-1 text-xs text-slate-500">
                         <span>Ref: {request.refId}</span>
-                        <span>•</span>
-                        <span>{request.date}</span>
+                        {formattedDate && (
+                          <>
+                            <span>•</span>
+                            <span>{formattedDate}</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -118,7 +129,8 @@ export default function History() {
                   </div>
 
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

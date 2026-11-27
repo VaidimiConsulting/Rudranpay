@@ -225,7 +225,7 @@ export default function Home() {
               rechargeBills.map(s => (
                 <div
                   key={s.id}
-                  onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }}
+                  onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }}
                   className="cursor-pointer group bg-slate-50/50 hover:bg-white border border-transparent hover:border-amber-500/20 hover:shadow-md rounded-2xl p-5 text-center flex flex-col items-center justify-center gap-3 transition-all"
                 >
                   <div className={`w-12 h-12 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform ${getIconGradient(s.id)}`}>
@@ -265,7 +265,7 @@ export default function Home() {
               bankingMoney.map(s => (
                 <div
                   key={s.id}
-                  onClick={(e) => { e.preventDefault(); alert("📥 RudranPay Mobile Application downloading started (APK format for testing)..."); }}
+                  onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('open-download-modal')); }}
                   className="cursor-pointer group bg-slate-50/50 hover:bg-white border border-transparent hover:border-indigo-500/20 hover:shadow-md rounded-2xl p-5 text-center flex flex-col items-center justify-center gap-3 transition-all"
                 >
                   <div className={`w-12 h-12 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform ${getIconGradient(s.id)}`}>
@@ -286,7 +286,7 @@ export default function Home() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="text-xl font-extrabold text-slate-900">Offers & Specials</h2>
-              <p className="text-xs text-slate-400 mt-0.5">Claim mock promo code cashbacks on transactions</p>
+              <p className="text-xs text-slate-400 mt-0.5">Claim promo code cashbacks on transactions</p>
             </div>
             <Link to="/offers" className="text-xs font-bold text-amber-600 hover:text-amber-700">
               View All Offers →
@@ -342,8 +342,9 @@ export default function Home() {
               
               <div className="flex flex-wrap gap-3 pt-2">
                 <button
-                  onClick={() => alert("📥 Downloading Google Play Android APK package...")}
-                  className="bg-slate-950 hover:bg-slate-850 border border-slate-800 rounded-xl px-5 py-3 flex items-center gap-3 transition-colors text-left"
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('open-download-modal'))}
+                  className="bg-slate-950 hover:bg-slate-850 border border-slate-800 rounded-xl px-5 py-3 flex items-center gap-3 transition-colors text-left cursor-pointer"
                 >
                   <Smartphone className="h-6 w-6 text-amber-400" />
                   <div>
@@ -352,8 +353,9 @@ export default function Home() {
                   </div>
                 </button>
                 <button
-                  onClick={() => alert("📥 Apple TestFlight iOS bundle download queued...")}
-                  className="bg-slate-950 hover:bg-slate-850 border border-slate-800 rounded-xl px-5 py-3 flex items-center gap-3 transition-colors text-left"
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('open-download-modal'))}
+                  className="bg-slate-950 hover:bg-slate-850 border border-slate-800 rounded-xl px-5 py-3 flex items-center gap-3 transition-colors text-left cursor-pointer"
                 >
                   <Smartphone className="h-6 w-6 text-indigo-400" />
                   <div>
@@ -514,7 +516,7 @@ export default function Home() {
               </p>
               
               <div className="flex flex-wrap gap-4 pt-4">
-                <button onClick={() => alert("Downloading App...")} className="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-8 rounded-full transition-colors flex items-center gap-2">
+                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-download-modal'))} className="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-8 rounded-full transition-colors flex items-center gap-2 cursor-pointer">
                   Download App <ArrowRight className="h-4 w-4" />
                 </button>
                 <Link to="/business" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-8 rounded-full transition-colors flex items-center gap-2">

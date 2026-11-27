@@ -1,19 +1,28 @@
 // Centralized API configuration for Development & Production hosting
 const envApiUrl = import.meta.env.VITE_API_URL;
 
-// If VITE_API_URL is provided, sanitize and use it
-let selectedApiUrl = envApiUrl;
+let selectedApiUrl = envApiUrl ? envApiUrl.trim() : '';
 
 if (!selectedApiUrl) {
-  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-    console.warn(
-      '[RudranPay API Config] VITE_API_URL is missing in production build. Please set VITE_API_URL in .env.production with your Render backend URL before running npm run build.'
-    );
-  }
-  selectedApiUrl = 'http://localhost:5000/api';
+  const isLocalhost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  // On live domains without VITE_API_URL, default to same-origin /api instead of localhost
+  selectedApiUrl = isLocalhost ? 'http://localhost:5000/api' : '/api';
 }
 
 // Remove trailing slash if present
 export const API_BASE_URL = selectedApiUrl.replace(/\/+$/, '');
 
+// Resolve uploaded asset paths (e.g. uploads/payment-qr.png) against the backend origin
+export const resolveAssetUrl = (assetPath) => {
+  if (!assetPath || typeof assetPath !== 'string') return null;
+  const trimmed = assetPath.trim();
+  if (!trimmed || trimmed === '0' || trimmed === 'null' || trimmed === 'undefined') return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
 
+  const cleanPath = trimmed.replace(/\\/g, '/').replace(/^\/+/, '');
+  const baseOrigin = API_BASE_URL.replace(/\/api$/i, '');
+  return baseOrigin ? `${baseOrigin}/${cleanPath}` : `/${cleanPath}`;
+};

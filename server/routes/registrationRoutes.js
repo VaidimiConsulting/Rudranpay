@@ -1,27 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const fs = require('fs');
-const path = require('path');
+const authMiddleware = require('../middlewares/authMiddleware');
+const adminMiddleware = require('../middlewares/adminMiddleware');
+const { createImageUpload } = require('../middlewares/uploadMiddleware');
 const registrationController = require('../controllers/registrationController');
 const paymentSettingController = require('../controllers/paymentSettingController');
 
-// Ensure uploads directory exists
-const uploadDir = path.join(__dirname, '..', 'uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-// Multer config for file upload
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, 'uploads/');
-  },
-  filename: function (req, file, cb) {
-    cb(null, Date.now() + '-' + file.originalname.replace(/\s+/g, '_'));
-  }
-});
-const upload = multer({ storage: storage });
+const upload = createImageUpload({ prefix: 'reg', maxFileSizeMB: 5 });
 
 // Routes
 router.get('/payment-settings', paymentSettingController.getPaymentSettings);
@@ -33,6 +18,6 @@ router.post(
   ]),
   registrationController.createRegistration
 );
-router.put('/:id/payment', registrationController.updatePaymentStatus);
+router.put('/:id/payment', authMiddleware, adminMiddleware, registrationController.updatePaymentStatus);
 
 module.exports = router;

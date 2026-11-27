@@ -6,11 +6,9 @@ import {
   Clock,
   XCircle,
   AlertCircle,
-  User,
-  ArrowRight,
-  Filter
+  Trash2
 } from 'lucide-react';
-import { getAdminRequests, updateAdminRequestStatus } from '../../api/admin';
+import { getAdminRequests, updateAdminRequestStatus, deleteAdminRequest } from '../../api/admin';
 
 export default function AdminRequests() {
   const [requests, setRequests] = useState([]);
@@ -56,6 +54,18 @@ export default function AdminRequests() {
       setMessage({ type: 'error', text: 'Failed to update transaction status' });
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm(`Delete transaction #${id}?`)) return;
+    try {
+      await deleteAdminRequest(id);
+      setRequests((prev) => prev.filter((r) => r.id !== id));
+      setMessage({ type: 'success', text: `Transaction #${id} deleted` });
+      setTimeout(() => setMessage(null), 3000);
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message || 'Failed to delete transaction' });
     }
   };
 
@@ -152,7 +162,7 @@ export default function AdminRequests() {
                   <tr key={r.id} className="hover:bg-slate-50 transition-colors">
                     {/* Ref ID */}
                     <td className="py-4 px-6">
-                      <p className="font-mono font-bold text-slate-900">{r.referenceId}</p>
+                      <p className="font-mono font-bold text-slate-900">{r.refId || r.referenceId || `#REQ-${r.id}`}</p>
                       <p className="text-[10px] text-slate-400">{new Date(r.createdAt).toLocaleString()}</p>
                     </td>
 
@@ -204,20 +214,29 @@ export default function AdminRequests() {
                       </span>
                     </td>
 
-                    {/* Action Dropdown */}
+                    {/* Action Dropdown & Delete */}
                     <td className="py-4 px-6 text-right">
-                      <select
-                        value={r.status}
-                        disabled={updatingId === r.id}
-                        onChange={(e) => handleStatusChange(r.id, e.target.value)}
-                        className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
-                      >
-                        {statusOptions.map((opt) => (
-                          <option key={opt} value={opt}>
-                            Set: {opt}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex items-center justify-end gap-2">
+                        <select
+                          value={r.status}
+                          disabled={updatingId === r.id}
+                          onChange={(e) => handleStatusChange(r.id, e.target.value)}
+                          className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
+                        >
+                          {statusOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              Set: {opt}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          onClick={() => handleDelete(r.id)}
+                          className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition-colors"
+                          title="Delete Transaction"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

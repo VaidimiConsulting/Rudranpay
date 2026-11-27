@@ -6,6 +6,7 @@ const Registration = require('../models/Registration');
 const RequestHistory = require('../models/RequestHistory');
 const Service = require('../models/Service');
 const ContactMessage = require('../models/ContactMessage');
+const { getJwtSecret } = require('../config/jwt');
 
 // ==================== DASHBOARD STATS ====================
 exports.getDashboardStats = async (req, res) => {
@@ -158,27 +159,20 @@ exports.getAllUsers = async (req, res) => {
     const { search, role, status } = req.query;
     const where = {};
 
-    // Strictly exclude admin accounts so they are never visible in general user list
     if (role && role !== 'All') {
-      where.role = role === 'admin' ? 'user' : role;
-    } else {
-      where.role = { [Op.ne]: 'admin' };
+      where.role = role;
     }
 
-    if (status && status !== 'All') where.status = status;
+    if (status && status !== 'All') {
+      where.status = status;
+    }
+
     if (search) {
-      const baseRole = where.role;
-      where[Op.and] = [
-        { role: baseRole },
-        {
-          [Op.or]: [
-            { name: { [Op.like]: `%${search}%` } },
-            { email: { [Op.like]: `%${search}%` } },
-            { phone: { [Op.like]: `%${search}%` } }
-          ]
-        }
+      where[Op.or] = [
+        { name: { [Op.like]: `%${search}%` } },
+        { email: { [Op.like]: `%${search}%` } },
+        { phone: { [Op.like]: `%${search}%` } }
       ];
-      delete where.role;
     }
 
     const users = await User.findAll({
@@ -193,10 +187,60 @@ exports.getAllUsers = async (req, res) => {
   }
 };
 
+exports.createUserByAdmin = async (req, res) => {
+  try {
+    const { name, email, phone, password, role = 'user', walletBalance = 0, status = 'active' } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: 'Name, email, and password are required' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+    }
+    if (!['user', 'admin'].includes(role)) {
+      return res.status(400).json({ message: 'Invalid role value' });
+    }
+    if (!['active', 'blocked'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid status value' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existing = await User.findOne({ where: { email: normalizedEmail } });
+    if (existing) {
+      return res.status(400).json({ message: 'A user with this email already exists' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    const newUser = await User.create({
+      name: String(name).trim(),
+      email: normalizedEmail,
+      phone: phone ? String(phone).trim() : '',
+      password: hashedPassword,
+      role,
+      walletBalance: parseFloat(walletBalance) || 0,
+      status
+    });
+
+    const userObj = newUser.toJSON();
+    delete userObj.password;
+    res.status(201).json({ message: 'User created successfully', user: userObj });
+  } catch (error) {
+    res.status(500).json({ message: 'Error creating user', error: error.message });
+  }
+};
+
 exports.updateUserRole = async (req, res) => {
   try {
     const { id } = req.params;
     const { role } = req.body;
+
+    if (!['user', 'admin'].includes(role)) {
+      return res.status(400).json({ message: 'Invalid role value' });
+    }
+    if (Number(id) === Number(req.user.id) && role !== 'admin') {
+      return res.status(400).json({ message: 'You cannot demote your own currently active admin account' });
+    }
 
     const user = await User.findByPk(id);
     if (!user) return res.status(404).json({ message: 'User not found' });
@@ -215,6 +259,13 @@ exports.updateUserStatus = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
 
+    if (!['active', 'blocked'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid status value' });
+    }
+    if (Number(id) === Number(req.user.id) && status === 'blocked') {
+      return res.status(400).json({ message: 'You cannot block your own active admin account' });
+    }
+
     const user = await User.findByPk(id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
@@ -224,6 +275,23 @@ exports.updateUserStatus = async (req, res) => {
     res.json({ message: `User status changed to ${status}`, user: { id: user.id, status: user.status } });
   } catch (error) {
     res.status(500).json({ message: 'Error updating user status', error: error.message });
+  }
+};
+
+exports.deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (Number(id) === Number(req.user.id)) {
+      return res.status(400).json({ message: 'You cannot delete your own active admin account' });
+    }
+
+    const user = await User.findByPk(id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    await user.destroy();
+    res.json({ message: 'User deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Error deleting user', error: error.message });
   }
 };
 
@@ -284,6 +352,10 @@ exports.updateRequestStatus = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
 
+    if (!['Pending', 'In Progress', 'Completed', 'Failed'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid request status' });
+    }
+
     const request = await RequestHistory.findByPk(id);
     if (!request) return res.status(404).json({ message: 'Request not found' });
 
@@ -293,6 +365,19 @@ exports.updateRequestStatus = async (req, res) => {
     res.json({ message: 'Request status updated', request });
   } catch (error) {
     res.status(500).json({ message: 'Error updating request status', error: error.message });
+  }
+};
+
+exports.deleteRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const request = await RequestHistory.findByPk(id);
+    if (!request) return res.status(404).json({ message: 'Request not found' });
+
+    await request.destroy();
+    res.json({ message: 'Request deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Error deleting request', error: error.message });
   }
 };
 
@@ -388,6 +473,10 @@ exports.updateMessageStatus = async (req, res) => {
     const { id } = req.params;
     const { status, adminReply } = req.body;
 
+    if (status && !['Pending', 'In Progress', 'Resolved'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid inquiry status' });
+    }
+
     const message = await ContactMessage.findByPk(id);
     if (!message) return res.status(404).json({ message: 'Message not found' });
 
@@ -398,6 +487,19 @@ exports.updateMessageStatus = async (req, res) => {
     res.json({ message: 'Message status updated', data: message });
   } catch (error) {
     res.status(500).json({ message: 'Error updating message', error: error.message });
+  }
+};
+
+exports.deleteContactMessage = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const message = await ContactMessage.findByPk(id);
+    if (!message) return res.status(404).json({ message: 'Message not found' });
+
+    await message.destroy();
+    res.json({ message: 'Inquiry deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Error deleting inquiry', error: error.message });
   }
 };
 
@@ -506,7 +608,7 @@ exports.updateAdminProfile = async (req, res) => {
 
     // Generate renewed JWT token
     const payload = { user: { id: admin.id, role: admin.role } };
-    const token = jwt.sign(payload, process.env.JWT_SECRET || 'rudran_jwt_secret_key_2026', { expiresIn: '7d' });
+    const token = jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
 
     res.json({
       message: 'Admin profile and credentials updated successfully.',
